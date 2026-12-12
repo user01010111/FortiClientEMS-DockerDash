@@ -4,7 +4,7 @@
   "description": "FortiClient endpoint security health — AV coverage, vulnerability severity breakdown, unpatched CVEs, and security event timeline.",
   "tags": ["ems", "security", "vulnerabilities", "av"],
   "schemaVersion": 39,
-  "version": 5,
+  "version": 6,
   "refresh": "5m",
   "time": { "from": "now-24h", "to": "now" },
   "timezone": "browser",
@@ -119,7 +119,7 @@
         "editorMode": "code",
         "rawQuery": true,
         "sql": { "columns": [{ "type": "function", "parameters": [] }], "groupBy": [{ "type": "groupBy", "property": { "type": "string" } }], "limit": 50 },
-        "rawSql": "SELECT COUNT(DISTINCT cv.client_user_id) AS \"Affected Endpoints\" FROM client_vulnerabilities cv WHERE cv.vdom_id = 1 AND cv.patch_status = 0;",
+        "rawSql": "SELECT COUNT(DISTINCT fu.client_id) AS \"Affected Endpoints\" FROM client_vulnerabilities cv JOIN forticlients_users fu ON fu.id=cv.client_user_id AND fu.vdom_id=cv.vdom_id WHERE cv.vdom_id = 1 AND cv.patch_status = 0;",
         "refId": "A"
       }]
     },
@@ -186,7 +186,7 @@
         "editorMode": "code",
         "rawQuery": true,
         "sql": { "columns": [{ "type": "function", "parameters": [] }], "groupBy": [{ "type": "groupBy", "property": { "type": "string" } }], "limit": 50 },
-        "rawSql": "SELECT COUNT(*) FILTER (WHERE vs.severity = 'Critical') AS \"Critical\", COUNT(*) FILTER (WHERE vs.severity = 'High') AS \"High\", COUNT(*) FILTER (WHERE vs.severity = 'Medium') AS \"Medium\", COUNT(*) FILTER (WHERE vs.severity = 'Low') AS \"Low\", COUNT(*) FILTER (WHERE vs.severity IS NULL OR vs.severity NOT IN ('Critical', 'High', 'Medium', 'Low')) AS \"Unknown\" FROM client_vulnerabilities cv LEFT JOIN vuln_details vd ON vd.vid = cv.vulnerability_id AND vd.vdom_id = cv.vdom_id LEFT JOIN vuln_severity vs ON vs.id = vd.severity AND vs.vdom_id = cv.vdom_id WHERE cv.vdom_id = 1 AND cv.patch_status = 0;",
+        "rawSql": "SELECT COUNT(DISTINCT cv.vulnerability_id) FILTER (WHERE vs.severity = 'Critical') AS \"Critical\", COUNT(DISTINCT cv.vulnerability_id) FILTER (WHERE vs.severity = 'High') AS \"High\", COUNT(DISTINCT cv.vulnerability_id) FILTER (WHERE vs.severity = 'Medium') AS \"Medium\", COUNT(DISTINCT cv.vulnerability_id) FILTER (WHERE vs.severity = 'Low') AS \"Low\", COUNT(DISTINCT cv.vulnerability_id) FILTER (WHERE vs.severity IS NULL OR vs.severity NOT IN ('Critical', 'High', 'Medium', 'Low')) AS \"Unknown\" FROM client_vulnerabilities cv LEFT JOIN vuln_details vd ON vd.vid = cv.vulnerability_id AND vd.vdom_id = cv.vdom_id LEFT JOIN vuln_severity vs ON vs.id = vd.severity AND vs.vdom_id = cv.vdom_id WHERE cv.vdom_id = 1 AND cv.patch_status = 0;",
         "refId": "A"
       }]
     },
@@ -226,7 +226,7 @@
         "editorMode": "code",
         "rawQuery": true,
         "sql": { "columns": [{ "type": "function", "parameters": [] }], "groupBy": [{ "type": "groupBy", "property": { "type": "string" } }], "limit": 50 },
-        "rawSql": "SELECT COALESCE(vd.cve_list, CONCAT('VID ', cv.vulnerability_id::text)) AS \"CVEs\", COALESCE(vd.title, 'No vulnerability metadata present in vuln_details') AS \"Title\", COALESCE(vs.severity, 'Unknown') AS \"Severity\", ROUND(vd.cvss::numeric, 1) AS \"CVSS\", COUNT(cv.client_user_id) AS \"Affected Endpoints\" FROM client_vulnerabilities cv LEFT JOIN vuln_details vd ON vd.vid = cv.vulnerability_id AND vd.vdom_id = cv.vdom_id LEFT JOIN vuln_severity vs ON vs.id = vd.severity AND vs.vdom_id = cv.vdom_id WHERE cv.vdom_id = 1 AND cv.patch_status = 0 GROUP BY cv.vulnerability_id, vd.cve_list, vd.title, vs.severity, vd.cvss ORDER BY vd.cvss DESC NULLS LAST, \"Affected Endpoints\" DESC LIMIT 50;",
+        "rawSql": "SELECT COALESCE(vd.cve_list, CONCAT('VID ', cv.vulnerability_id::text)) AS \"CVEs\", COALESCE(vd.title, 'No vulnerability metadata present in vuln_details') AS \"Title\", COALESCE(vs.severity, 'Unknown') AS \"Severity\", ROUND(vd.cvss::numeric, 1) AS \"CVSS\", COUNT(DISTINCT fu.client_id) AS \"Affected Endpoints\" FROM client_vulnerabilities cv JOIN forticlients_users fu ON fu.id=cv.client_user_id AND fu.vdom_id=cv.vdom_id LEFT JOIN vuln_details vd ON vd.vid = cv.vulnerability_id AND vd.vdom_id = cv.vdom_id LEFT JOIN vuln_severity vs ON vs.id = vd.severity AND vs.vdom_id = cv.vdom_id WHERE cv.vdom_id = 1 AND cv.patch_status = 0 GROUP BY cv.vulnerability_id, vd.cve_list, vd.title, vs.severity, vd.cvss ORDER BY vd.cvss DESC NULLS LAST, \"Affected Endpoints\" DESC, cv.vulnerability_id LIMIT 50;",
         "refId": "A"
       }]
     },

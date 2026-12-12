@@ -4,7 +4,7 @@
   "description": "Software prevalence, vendors, and recent installs from EMS inventory tables.",
   "tags": ["ems", "software", "inventory", "sql"],
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "refresh": "5m",
   "time": { "from": "now-30d", "to": "now" },
   "timezone": "browser",
@@ -69,7 +69,7 @@
         "editorMode": "code",
         "rawQuery": true,
         "sql": { "columns": [{ "type": "function", "parameters": [] }], "groupBy": [{ "type": "groupBy", "property": { "type": "string" } }], "limit": 50 },
-        "rawSql": "SELECT s.name AS \"Software\", COALESCE(NULLIF(s.vendor, ''), 'Unknown') AS \"Vendor\", COALESCE(NULLIF(s.version, ''), 'Unknown') AS \"Version\", COUNT(*) AS \"Installed On\" FROM client_software cs JOIN software s ON s.id = cs.software_id AND s.vdom_id = cs.vdom_id WHERE cs.vdom_id = 1 GROUP BY s.name, s.vendor, s.version ORDER BY \"Installed On\" DESC LIMIT 100;",
+        "rawSql": "SELECT s.name AS \"Software\", COALESCE(NULLIF(s.vendor, ''), 'Unknown') AS \"Vendor\", COALESCE(NULLIF(s.version, ''), 'Unknown') AS \"Version\", COUNT(DISTINCT fu.client_id) AS \"Endpoints\" FROM client_software cs JOIN forticlients_users fu ON fu.id=cs.client_user_id AND fu.vdom_id=cs.vdom_id JOIN software s ON s.id = cs.software_id AND s.vdom_id = cs.vdom_id WHERE cs.vdom_id = 1 GROUP BY s.name, s.vendor, s.version ORDER BY \"Endpoints\" DESC LIMIT 100;",
         "refId": "A"
       }]
     },
@@ -87,7 +87,7 @@
         "editorMode": "code",
         "rawQuery": true,
         "sql": { "columns": [{ "type": "function", "parameters": [] }], "groupBy": [{ "type": "groupBy", "property": { "type": "string" } }], "limit": 50 },
-        "rawSql": "SELECT COALESCE(NULLIF(s.vendor, ''), 'Unknown') AS \"Vendor\", COUNT(*) AS \"Installations\" FROM client_software cs JOIN software s ON s.id = cs.software_id AND s.vdom_id = cs.vdom_id WHERE cs.vdom_id = 1 GROUP BY COALESCE(NULLIF(s.vendor, ''), 'Unknown') ORDER BY \"Installations\" DESC LIMIT 50;",
+        "rawSql": "SELECT COALESCE(NULLIF(s.vendor, ''), 'Unknown') AS \"Vendor\", COUNT(DISTINCT fu.client_id) AS \"Endpoints\" FROM client_software cs JOIN forticlients_users fu ON fu.id=cs.client_user_id AND fu.vdom_id=cs.vdom_id JOIN software s ON s.id = cs.software_id AND s.vdom_id = cs.vdom_id WHERE cs.vdom_id = 1 GROUP BY COALESCE(NULLIF(s.vendor, ''), 'Unknown') ORDER BY \"Endpoints\" DESC LIMIT 50;",
         "refId": "A"
       }]
     },

@@ -1,18 +1,49 @@
-# FortiClient EMS Docker Dashboards
+# FortiClient EMS 7.4.7 monitoring
 
-Extends a containerised **FortiClient EMS v7.4.x** deployment with a fuller Grafana + Prometheus observability layer — without modifying Fortinet's files.
+Use this branch with **EMS 7.4.7.2194 and local PostgreSQL 15**. For PostgreSQL 18 see [EMS 8.0.1](https://github.com/user01010111/FortiClientEMS-DockerDash/tree/ems-8.0).
 
-## What this adds
+## Grafana database access
 
-| Component | Change |
-|---|---|
-| **Grafana** | Exposes the bundled Grafana instance at `https://<fqdn>/grafana/` via nginx |
-| **PostgreSQL datasources** | Fixes the broken `fcm` and `fcm_default` datasources with correct env vars |
-| **Prometheus layer** | Adds Prometheus, node-exporter, cAdvisor, nginx/Postgres/Redis/PgBouncer/Consul exporters, and blackbox probes |
-| **Dashboards** | 13 provisioned dashboards: 3 EMS views plus 10 stack, host, datastore, control-plane, and inventory views |
-| **nginx** | Adds `/grafana/` reverse proxy location and internal-only `stub_status` for Prometheus scraping |
+Use a dedicated PostgreSQL login for the two SQL datasources. [Review the column grants](grafana/reader.sql) against your EMS schema first. They cover the supplied dashboard queries in `fcm` and `fcm_default` with no database prefix. The dashboard site filter does not limit the rows a data source user can query.
 
-Everything layers on top of Fortinet's existing containers via `docker-compose.override.yml`.
+For a new reader, run `docker compose -f docker-compose.yaml exec db psql -X -U postgres -d fcm` from the EMS directory **before linking the override**. In psql, create the login and set its password at the prompt.
+
+```sql
+CREATE ROLE grafana_reader LOGIN;
+\password grafana_reader
+\q
+```
+
+Skip login creation for an existing reader. Apply the reviewed grants from the EMS directory. Each database has its own transaction.
+
+```bash
+docker compose -f docker-compose.yaml exec -T db psql -X -U postgres -d fcm < FortiClientEMS-DockerDash/grafana/reader.sql
+```
+
+Merge [the four settings](.env.example) into the existing EMS `.env`. Set `GRAFANA_DB_PASSWORD` to the reader password. Existing DockerDash installations also need this setting. Keep the vendor `POSTGRES_PASSWORD` unchanged. `GF_ADMIN_PASSWORD` sets the initial Grafana password only.
+
+The PostgreSQL exporter uses the existing lab database account unless you set both `PG_EXPORTER_USER` and `PG_EXPORTER_PASSWORD`. For a separate statistics login, check database access and statistics permissions against the enabled collectors. The PgBouncer exporter uses the EMS credentials separately.
+
+## Install
+
+1. Back up the EMS Compose files, `.env` and Grafana state. Clone `ems-7.4` as `FortiClientEMS-DockerDash` beside `docker-compose.yaml`. Prepare the [Grafana reader](#grafana-database-access).
+2. Compare [nginx.conf](nginx/nginx.conf) with your running EMS configuration. Replace the example certificate and key paths for **both 443 and 10443**. Keep the vendor routes and match the status listener’s allow-list to the exporter network. The Grafana locations, WebSocket proxy, metrics denial and status listener are already present.
+3. From the EMS directory, link the override if none exists. Otherwise merge it. Keep existing volume names. The monitoring images are pinned by digest. The PgBouncer image is Linux/amd64. cAdvisor runs privileged and reads host mounts.
+
+```bash
+ln -s FortiClientEMS-DockerDash/docker-compose.override.yml docker-compose.override.yml
+docker compose config --quiet
+```
+
+Follow the [7.4.7 guide](https://forti.blog/guides/forticlient-ems-7-4-observability-guide#installation) to start the services. Prometheus now reads [a static configuration](prometheus/prometheus.yml) and scrapes Grafana directly. Remove any local override that still references the old template or entrypoint.
+
+## Verify and maintain
+
+- Check `nginx -t` in the EMS nginx container. Open `https://<fqdn>/grafana/`. The external `/grafana/metrics` path should return 403.
+- Expect 13 dashboards and four working datasources. On the dedicated Prometheus instance, `sum(up)` should be 15 and `sum(probe_success)` should be 4. HTTPS probes use Docker names and skip certificate verification.
+- Scope the Compose project filter to the project you want. Business queries use `vdom_id = 1`. Endpoint counts deduplicate client-user reports by client ID.
+- Edit dashboard JSON in Git. Grafana polls it every 30 seconds. Before an EMS upgrade, compare the vendor nginx template and database schema with this version.
+- To roll back monitoring, stop the added services and restore your previous configuration and Grafana state. Recreate the affected services with their existing volumes. Avoid `docker compose down -v`.
 
 ## Screenshot Gallery
 
@@ -42,12 +73,12 @@ Representative screenshots from the working stack are included under [`docs/scre
 
 </details>
 
-## Vanilla EMS Service Maps
+## EMS service maps
 
-These diagrams describe the stock FortiClient EMS Docker deployment, not the extra observability services added by this project. They are based on the vanilla `docker-compose.yaml` service names, published ports, and declared `depends_on` relationships.
+The 7.4.7.2194 bundle declares 30 services and 83 startup dependencies. Arrows in the service maps point from each prerequisite to its dependant. The port map shows host bindings. Firewall rules determine which clients can connect.
 
 <details>
-<summary>1. Vanilla service map</summary>
+<summary>1. All startup dependencies</summary>
 
 ```mermaid
 flowchart TD
@@ -98,6 +129,11 @@ flowchart TD
     loki["loki"]
     grafana["grafana"]
   end
+
+  deploy --> db
+  promtail --> db
+  promtail --> webserver
+  redis --> webserver
 
   db --> pgbouncer
   db --> ws_pgbouncer
@@ -204,11 +240,11 @@ flowchart TD
 </details>
 
 <details>
-<summary>2. Published ports in the vanilla deployment</summary>
+<summary>2. Published TCP ports</summary>
 
 ```mermaid
 flowchart LR
-  Internet["Clients / Internet"]
+  Internet["Host TCP bindings"]
 
   subgraph EMS["Vanilla EMS published services"]
     nginx["nginx
@@ -236,12 +272,12 @@ flowchart LR
 </details>
 
 <details>
-<summary>3. Operator-friendly view</summary>
+<summary>3. Selected startup dependencies by function</summary>
 
 ```mermaid
 flowchart TB
-  subgraph Public["Public-facing edge"]
-    PublicWeb["Public web entry
+  subgraph Public["Published services"]
+    PublicWeb["Web entry
 (nginx)"]
     FOS["Core EMS network service
 (fos)"]
@@ -249,7 +285,7 @@ flowchart TB
 (ecsocksrv)"]
     ADEvents["AD event listener
 (adevtsrv)"]
-    SCEP["Certificate enrollment service
+    SCEP["Certificate enrolment service
 (scep)"]
     Chromebook["Chromebook service
 (chromebook)"]
@@ -312,11 +348,14 @@ flowchart TB
     Grafana["Grafana"]
   end
 
-  PublicWeb --> WebUI
+  Promtail --> WebUI
+  Redis --> WebUI
   PublicWeb --> MDM
   PublicWeb --> SCEP
-  PublicWeb --> ZTNA
+  ZTNA --> PublicWeb
 
+  Bootstrap --> Postgres
+  Promtail --> Postgres
   Bootstrap --> Redis
   Postgres --> PgBouncer
   Postgres --> WsPgBouncer
@@ -354,166 +393,6 @@ flowchart TB
 
 </details>
 
-## Prerequisites
+## Offline checks
 
-- FortiClient EMS v7.4.7+ running via Docker Compose (the three observability containers — `promtail`, `loki`, `grafana` — must be healthy)
-- `git` available on the EMS host
-- Access to the EMS host as a user with `sudo` and Docker access
-
-## Quick Start
-
-### 1. Clone this repo onto the EMS host
-
-```bash
-cd /home/<user>
-git clone <repo-url> FortiClientEMS-DockerDash
-```
-
-### 2. Add env vars to `.env`
-
-The `.env` file lives alongside `docker-compose.yaml`. Append two lines:
-
-```bash
-echo 'FQDN=<your-ems-fqdn>'           >> /home/<user>/.env
-echo 'GF_ADMIN_PASSWORD=<strong-pw>'  >> /home/<user>/.env
-```
-
-`POSTGRES_PASSWORD` is already present from the EMS install — do not change it.
-
-### 3. Symlink the override into the compose project root
-
-```bash
-ln -s /home/<user>/FortiClientEMS-DockerDash/docker-compose.override.yml \
-      /home/<user>/docker-compose.override.yml
-```
-
-### 4. Syntax-check the nginx config before applying
-
-```bash
-docker run --rm \
-  -v /home/<user>/FortiClientEMS-DockerDash/nginx/nginx.conf:/etc/nginx/nginx.conf:ro \
-  nginx:alpine nginx -t
-```
-
-Expected output: `nginx: configuration file /etc/nginx/nginx.conf syntax is ok`
-
-### 5. Validate the merged compose config
-
-```bash
-cd /home/<user>
-docker compose config | grep -A 30 '  grafana:'
-```
-
-Confirm the `EMS_DB_HOST`, `GF_SERVER_ROOT_URL`, and volume mounts appear.
-
-### 6. Start the observability services
-
-```bash
-cd /home/<user>
-docker compose up -d --no-deps \
-  grafana nginx prometheus node-exporter cadvisor \
-  nginx-prometheus-exporter postgres-exporter redis-exporter \
-  pgbouncer-exporter consul-exporter blackbox-exporter
-```
-
-`--no-deps` prevents Docker Compose from cascading restarts to unrelated EMS services.
-
-### 7. Open Grafana
-
-Navigate to `https://<your-fqdn>/grafana/` — you should reach the Grafana login page.  
-Login: `admin` / `<GF_ADMIN_PASSWORD>`
-
-## Verification
-
-```bash
-cd /home/<user>
-
-# Check datasource health (Prometheus)
-docker compose exec -T grafana \
-  wget -qO- \
-  --post-data='' \
-  "http://admin:${GF_ADMIN_PASSWORD}@localhost:3000/grafana/api/datasources/uid/ems-prometheus/health"
-# Expected: {"status":"OK",...}
-
-# Check datasource health (PostgreSQL)
-docker compose exec -T grafana \
-  wget -qO- \
-  --post-data='' \
-  "http://admin:${GF_ADMIN_PASSWORD}@localhost:3000/grafana/api/datasources/uid/ems-fcm-default/health"
-# Expected: {"status":"OK",...}
-
-# Check Loki datasource
-docker compose exec -T grafana \
-  wget -qO- \
-  --post-data='' \
-  "http://admin:${GF_ADMIN_PASSWORD}@localhost:3000/grafana/api/datasources/uid/ems-loki/health"
-# Expected: {"status":"OK"}
-
-# Confirm dashboards are provisioned (expect 13 results)
-docker compose exec -T grafana \
-  wget -qO- "http://admin:${GF_ADMIN_PASSWORD}@localhost:3000/grafana/api/search?type=dash-db" \
-  | python3 -m json.tool | grep '"title"'
-
-# Confirm Prometheus targets are healthy
-docker compose exec -T prometheus \
-  wget -qO- "http://localhost:9090/api/v1/targets" | python3 -m json.tool
-```
-
-## Upgrading EMS
-
-When Fortinet releases a new EMS version:
-
-1. Follow Fortinet's upgrade procedure (this will update `docker-compose.yaml` and the container images).
-2. Re-extract the nginx config from the new image:
-   ```bash
-   docker cp "$(docker compose ps -q nginx)":/etc/nginx/nginx.conf \
-     /home/<user>/FortiClientEMS-DockerDash/nginx/nginx.conf.new
-   diff nginx/nginx.conf nginx/nginx.conf.new
-   ```
-3. Re-apply the Grafana location blocks (search for `── Grafana` in [nginx/nginx.conf](nginx/nginx.conf)).
-4. Run `docker compose up -d --no-deps grafana nginx` again.
-
-The `docker-compose.override.yml` and dashboard JSON files require no changes on upgrade unless Fortinet changes the container internals.
-
-## File Structure
-
-```
-FortiClientEMS-DockerDash/
-├── docker-compose.override.yml           # Merged with Fortinet's compose file
-├── .env.example                          # Template — copy to .env, never commit .env
-├── docs/
-│   └── screenshots/                      # Sanitised example dashboard screenshots
-├── nginx/
-│   └── nginx.conf                        # EMS nginx config + Grafana proxy locations
-├── grafana/
-│   ├── provisioning/
-│   │   ├── datasources/
-│   │   │   ├── loki.yml                  # Loki + fcm + fcm_default datasources
-│   │   │   ├── metrics.yml               # Prometheus datasource
-│   │   └── dashboards/
-│   │       └── dashboards.yml            # File provider config
-│   └── dashboards/
-│       ├── ems-fleet-overview.json       # Endpoint counts, OS, version spread
-│       ├── security-posture.json         # AV coverage, vulnerabilities, events
-│       └── service-logs.json             # Loki log streams and error rates
-├── prometheus/
-│   ├── blackbox.yml                      # Blackbox probe modules
-│   ├── entrypoint.sh                     # Renders Prometheus config with Grafana auth
-│   └── prometheus.yml.tmpl               # Scrape jobs for stack, host, DB, probes
-```
-
-## Hardening (recommended follow-up)
-
-Create a read-only PostgreSQL role for Grafana rather than using the `postgres` superuser:
-
-```sql
-CREATE ROLE grafana_reader LOGIN PASSWORD '<password>';
-GRANT CONNECT ON DATABASE fcm_default TO grafana_reader;
-GRANT USAGE ON SCHEMA public TO grafana_reader;
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO grafana_reader;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO grafana_reader;
--- Repeat for fcm database
-GRANT CONNECT ON DATABASE fcm TO grafana_reader;
-```
-
-Then update `EMS_DB_USER` and `EMS_DB_PASSWORD` in `.env` and `docker compose up -d --no-deps grafana`.
+With Python 3, PyYAML and `promtool` on your path, run `python3 tests/check_monitoring.py`. The test checks each configured scrape target and simulates a failed probe while its scrape still succeeds.

@@ -4,7 +4,7 @@
   "description": "nginx active connections, traffic, container resources, and log flow.",
   "tags": ["ems", "nginx", "reverse-proxy"],
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "refresh": "30s",
   "time": { "from": "now-6h", "to": "now" },
   "timezone": "browser",
@@ -19,8 +19,8 @@
         "name": "project",
         "label": "Compose Project Regex",
         "type": "textbox",
-        "query": "ems-.*",
-        "current": { "text": "ems-.*", "value": "ems-.*" },
+        "query": ".+",
+        "current": { "text": ".+", "value": ".+" },
         "hide": 0
       }
     ]

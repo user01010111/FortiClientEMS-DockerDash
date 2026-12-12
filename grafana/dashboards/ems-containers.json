@@ -4,7 +4,7 @@
   "description": "Per-container resource usage, network, filesystem, and restart churn via cAdvisor.",
   "tags": ["ems", "containers", "cadvisor"],
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "refresh": "30s",
   "time": { "from": "now-6h", "to": "now" },
   "timezone": "browser",
@@ -19,8 +19,8 @@
         "name": "project",
         "label": "Compose Project Regex",
         "type": "textbox",
-        "query": "ems-.*",
-        "current": { "text": "ems-.*", "value": "ems-.*" },
+        "query": ".+",
+        "current": { "text": ".+", "value": ".+" },
         "hide": 0
       },
       {

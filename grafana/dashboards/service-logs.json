@@ -4,7 +4,7 @@
   "description": "Real-time log streams and error rates from all EMS microservices via Loki. Use the service and level variables to filter.",
   "tags": ["ems", "logs", "loki", "observability"],
   "schemaVersion": 39,
-  "version": 8,
+  "version": 9,
   "refresh": "30s",
   "time": { "from": "now-1h", "to": "now" },
   "timezone": "browser",
@@ -19,8 +19,8 @@
         "name": "project",
         "label": "Compose Project Regex",
         "type": "textbox",
-        "query": "ems-.*",
-        "current": { "text": "ems-.*", "value": "ems-.*" },
+        "query": ".+",
+        "current": { "text": ".+", "value": ".+" },
         "hide": 0
       },
       {

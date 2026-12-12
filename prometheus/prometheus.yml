@@ -29,9 +29,6 @@ scrape_configs:
     static_configs:
       - targets: ["grafana:3000"]
     metrics_path: /grafana/metrics
-    basic_auth:
-      username: admin
-      password: "__GF_ADMIN_PASSWORD__"
 
   - job_name: nginx
     static_configs:

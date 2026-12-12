@@ -4,7 +4,7 @@
   "description": "High-level health for the EMS monitoring stack, ingress, probes, and busiest services.",
   "tags": ["ems", "stack", "prometheus", "overview"],
   "schemaVersion": 39,
-  "version": 5,
+  "version": 6,
   "refresh": "30s",
   "time": { "from": "now-24h", "to": "now" },
   "timezone": "browser",
@@ -19,8 +19,8 @@
         "name": "project",
         "label": "Compose Project Regex",
         "type": "textbox",
-        "query": "ems-.*",
-        "current": { "text": "ems-.*", "value": "ems-.*" },
+        "query": ".+",
+        "current": { "text": ".+", "value": ".+" },
         "hide": 0
       },
       {
@@ -86,7 +86,7 @@
       },
       "targets": [{
         "datasource": { "type": "prometheus", "uid": "ems-prometheus" },
-        "expr": "count(up{job=~\"prometheus|node|cadvisor|loki|promtail|grafana|nginx|postgres|redis|pgbouncer|consul|blackbox-https|blackbox-http\"}) - sum(up{job=~\"prometheus|node|cadvisor|loki|promtail|grafana|nginx|postgres|redis|pgbouncer|consul|blackbox-https|blackbox-http\"})",
+        "expr": "sum(1 - up)",
         "instant": true,
         "legendFormat": "",
         "refId": "A"
@@ -151,7 +151,7 @@
       },
       "targets": [{
         "datasource": { "type": "prometheus", "uid": "ems-prometheus" },
-        "expr": "count(probe_success{job=~\"blackbox-https|blackbox-http\"}) - sum(probe_success{job=~\"blackbox-https|blackbox-http\"})",
+        "expr": "count(up{job=~\"blackbox-.+\"}) - (sum(probe_success{job=~\"blackbox-.+\"}) or vector(0))",
         "instant": true,
         "legendFormat": "",
         "refId": "A"
@@ -283,7 +283,7 @@
       },
       "targets": [{
         "datasource": { "type": "prometheus", "uid": "ems-prometheus" },
-        "expr": "sort_desc(sum by (job) (up{job=~\"prometheus|node|cadvisor|loki|promtail|grafana|nginx|postgres|redis|pgbouncer|consul|blackbox-https|blackbox-http\"}))",
+        "expr": "sort_desc(sum by (job) (up))",
         "instant": true,
         "legendFormat": "{{job}}",
         "refId": "A"
