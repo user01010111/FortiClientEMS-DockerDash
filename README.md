@@ -7,7 +7,7 @@ Grafana, Prometheus and Loki monitoring for FortiClient EMS Docker deployments. 
 | 7.4.7 / PostgreSQL 15 | [ems-7.4](https://github.com/user01010111/FortiClientEMS-DockerDash/tree/ems-7.4) | 13 | [EMS 7.4 guide](https://forti.blog/guides/forticlient-ems-7-4-observability-guide) |
 | 8.0.1.0192 / PostgreSQL 18 | [ems-8.0](https://github.com/user01010111/FortiClientEMS-DockerDash/tree/ems-8.0) | 16 | [EMS 8.0.1 guide](https://forti.blog/guides/forticlient-ems-8-0-1-observability-guide) |
 
-The `main` branch keeps the original 7.4 configuration so existing checkouts continue to use the same files. The `ems-7.4` branch preserves that setup at revision `81b16d9`. New deployments should select a version explicitly.
+The `main` branch keeps the original 7.4 configuration so existing checkouts continue to use the same files. For the updated dashboards and read-only Grafana configuration, use the matching version branch. Existing installations must add `GRAFANA_DB_PASSWORD` before switching.
 
 ## EMS 7.4
 
