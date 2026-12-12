@@ -9,7 +9,7 @@
     "loki"
   ],
   "schemaVersion": 39,
-  "version": 11,
+  "version": 12,
   "refresh": "30s",
   "time": {
     "from": "now-6h",
@@ -93,7 +93,7 @@
               },
               {
                 "color": "green",
-                "value": 1
+                "value": 2
               }
             ]
           },
@@ -120,7 +120,7 @@
             "type": "prometheus",
             "uid": "ems-prometheus"
           },
-          "expr": "sum(probe_success{job=\"blackbox-https\"})",
+          "expr": "sum(probe_success{job=\"blackbox-https\"}) or vector(0)",
           "instant": true,
           "legendFormat": "",
           "refId": "A"
@@ -155,7 +155,7 @@
               },
               {
                 "color": "green",
-                "value": 1
+                "value": 2
               }
             ]
           },
@@ -182,7 +182,7 @@
             "type": "prometheus",
             "uid": "ems-prometheus"
           },
-          "expr": "sum(probe_success{job=\"blackbox-http\"})",
+          "expr": "sum(probe_success{job=\"blackbox-http\"}) or vector(0)",
           "instant": true,
           "legendFormat": "",
           "refId": "A"
@@ -383,7 +383,7 @@
             "uid": "ems-prometheus"
           },
           "expr": "probe_success{job=\"blackbox-https\", instance=\"https://nginx/\"}",
-          "legendFormat": "Public Root",
+          "legendFormat": "EMS root",
           "refId": "A"
         },
         {
@@ -468,7 +468,7 @@
             "uid": "ems-prometheus"
           },
           "expr": "probe_duration_seconds{job=\"blackbox-https\", instance=\"https://nginx/\"}",
-          "legendFormat": "Public Root",
+          "legendFormat": "EMS root",
           "refId": "A"
         },
         {
@@ -573,7 +573,7 @@
           },
           "expr": "probe_http_status_code{job=\"blackbox-https\", instance=\"https://nginx/\"}",
           "instant": true,
-          "legendFormat": "Public Root",
+          "legendFormat": "EMS root",
           "refId": "A"
         },
         {

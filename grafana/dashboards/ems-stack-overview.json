@@ -4,7 +4,7 @@
   "description": "A quick view of stack health, container activity, service checks and the busiest components.",
   "tags": ["ems", "stack", "prometheus", "overview"],
   "schemaVersion": 39,
-  "version": 7,
+  "version": 8,
   "refresh": "30s",
   "time": { "from": "now-24h", "to": "now" },
   "timezone": "browser",
@@ -101,7 +101,7 @@
       },
       "targets": [{
         "datasource": { "type": "prometheus", "uid": "ems-prometheus" },
-        "expr": "count(up{job=~\"prometheus|node|cadvisor|loki|promtail|grafana|nginx|postgres|redis|pgbouncer|consul|blackbox-https|blackbox-http\"}) - sum(up{job=~\"prometheus|node|cadvisor|loki|promtail|grafana|nginx|postgres|redis|pgbouncer|consul|blackbox-https|blackbox-http\"})",
+        "expr": "sum(1 - up)",
         "instant": true,
         "legendFormat": "",
         "refId": "A"
@@ -166,7 +166,7 @@
       },
       "targets": [{
         "datasource": { "type": "prometheus", "uid": "ems-prometheus" },
-        "expr": "count(probe_success{job=~\"blackbox-https|blackbox-http\"}) - sum(probe_success{job=~\"blackbox-https|blackbox-http\"})",
+        "expr": "count(up{job=~\"blackbox-.+\"}) - (sum(probe_success{job=~\"blackbox-.+\"}) or vector(0))",
         "instant": true,
         "legendFormat": "",
         "refId": "A"
@@ -298,7 +298,7 @@
       },
       "targets": [{
         "datasource": { "type": "prometheus", "uid": "ems-prometheus" },
-        "expr": "sort_desc(sum by (job) (up{job=~\"prometheus|node|cadvisor|loki|promtail|grafana|nginx|postgres|redis|pgbouncer|consul|blackbox-https|blackbox-http\"}))",
+        "expr": "sort_desc(sum by (job) (up))",
         "instant": true,
         "legendFormat": "{{job}}",
         "refId": "A"

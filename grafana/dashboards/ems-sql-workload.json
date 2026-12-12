@@ -1,14 +1,14 @@
 {
   "title": "EMS SQL Workload",
   "uid": "ems-sql-workload",
-  "description": "Database calls, execution time and I/O, with query profiles highlighting the busiest SQL workloads.",
+  "description": "The exporter selects up to 100 profiles by cumulative execution time across the server. These charts show the EMS subset, so totals can be lower than database-wide activity.",
   "tags": [
     "ems",
     "postgresql18",
     "monitoring"
   ],
   "schemaVersion": 39,
-  "version": 4,
+  "version": 5,
   "refresh": "30s",
   "time": {
     "from": "now-1h",
@@ -38,7 +38,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Database calls, execution time and I/O, with query profiles highlighting the busiest SQL workloads."
+        "content": "The exporter selects up to 100 profiles by cumulative execution time across the server. These charts show the EMS subset, so totals can be lower than database-wide activity."
       }
     },
     {
